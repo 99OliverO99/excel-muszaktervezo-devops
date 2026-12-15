@@ -1,3 +1,4 @@
+
 name: Excel Automation CI
 
 on:
@@ -23,6 +24,9 @@ jobs:
 
       - name: Install dependencies
         run: npm install
+
+      - name: Run TypeScript check
+        run: npm run check
 
       - name: Run automated tests
         run: npm test
