@@ -5,7 +5,8 @@
   "private": true,
   "description": "Excel műszakfeldolgozó automatizálás DevOps projekt",
   "scripts": {
-    "test": "node --test",
+    "build": "tsc",
+    "test": "npm run build && node --test",
     "check": "tsc --noEmit"
   },
   "devDependencies": {
