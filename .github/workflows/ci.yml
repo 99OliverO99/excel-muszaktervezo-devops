@@ -1,4 +1,3 @@
-
 name: Excel Automation CI
 
 on:
@@ -10,7 +9,7 @@ on:
       - main
 
 jobs:
-  test:
+  test-and-package:
     runs-on: ubuntu-latest
 
     steps:
@@ -31,11 +30,17 @@ jobs:
       - name: Run automated tests
         run: npm test
 
+      - name: Create deployment package
+        run: |
+          mkdir -p deployment-package
+          cp src/office-script.ts deployment-package/office-script.ts
+          cp README.md deployment-package/README.md
+          cp package.json deployment-package/package.json
+          cp -r dist deployment-package/dist
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: excel-muszaktervezo-build
-          path: |
-            dist/
-            src/office-script.ts
-            README.md
+          name: excel-muszaktervezo-deployment
+          path: deployment-package/
+          if-no-files-found: error
