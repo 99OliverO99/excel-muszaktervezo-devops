@@ -1,80 +1,83 @@
+export interface Shift {
+    start: number;
+    end: number;
+}
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
+export function clean(value: string): string {
+    return String(value ?? "")
+        .replace(/\u00A0/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+}
 
-const {
-    clean,
-    normalize,
-    parseShift,
-    calculateHours
-} = require('../dist/shift-calculations.js');
+export function normalize(value: string): string {
+    return clean(value)
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+}
 
-// 1. Nappali műszak feldolgozása
-test('A nappali műszak helyes feldolgozása', () => {
-    assert.deepEqual(parseShift('08:00-16:00'), {
-        start: 480,
-        end: 960
-    });
-});
-
-// 2. Éjszakán átnyúló műszak feldolgozása
-test('Az éjszakán átnyúló műszak helyes feldolgozása', () => {
-    assert.deepEqual(parseShift('22:00-06:00'), {
-        start: 1320,
-        end: 1800
-    });
-});
-
-// 3. Hibás műszakformátum elutasítása
-test('A hibás műszakformátum elutasítása', () => {
-    assert.equal(parseShift('25:00-06:00'), null);
-});
-
-// 4. Szöveg tisztítása
-test('A szöveg tisztítása működik', () => {
-    assert.equal(clean('  Teszt   Elek  '), 'Teszt Elek');
-});
-
-// 5. Név normalizálása
-test('A név normalizálása működik', () => {
-    assert.equal(
-        normalize('ÁRVÍZTŰRŐ TÜKÖRFÚRÓGÉP'),
-        'arvizturo tukorfurogep'
+export function parseShift(value: string): Shift | null {
+    const match = clean(value).match(
+        /^(\d{1,2}):(\d{2})\s*[-:]\s*(\d{1,2}):(\d{2})$/
     );
-});
 
-// 6. Normál dolgozó nappali műszakja
-test('A normál dolgozó 08:00-16:00 műszakja 8 nappali óra', () => {
-    const shift = parseShift('08:00-16:00');
+    if (!match) return null;
 
-    assert.ok(shift);
+    const startHour = Number(match[1]);
+    const startMinute = Number(match[2]);
+    const endHour = Number(match[3]);
+    const endMinute = Number(match[4]);
 
-    assert.deepEqual(calculateHours(shift, false), {
-        dayHours: 8,
-        nightHours: 0
-    });
-});
+    if (
+        startHour > 23 ||
+        endHour > 23 ||
+        startMinute > 59 ||
+        endMinute > 59
+    ) {
+        return null;
+    }
 
-// 7. Diák nappali műszakja
-test('A diák 08:00-16:00 műszakja 8 nappali óra', () => {
-    const shift = parseShift('08:00-16:00');
+    const start = startHour * 60 + startMinute;
+    let end = endHour * 60 + endMinute;
 
-    assert.ok(shift);
+    if (end <= start) end += 1440;
 
-    assert.deepEqual(calculateHours(shift, true), {
-        dayHours: 8,
-        nightHours: 0
-    });
-});
+    return { start, end };
+}
 
-// 8. Éjszakai műszak
-test('A 22:00-06:00 műszak 8 éjszakai óra normál dolgozónál', () => {
-    const shift = parseShift('22:00-06:00');
+export function calculateHours(
+    shift: Shift,
+    isStudent: boolean
+): { dayHours: number; nightHours: number } {
+    const dayStart = isStudent ? 480 : 360;
+    const dayEnd = isStudent ? 1200 : 1320;
 
-    assert.ok(shift);
+    const totalMinutes = shift.end - shift.start;
 
-    assert.deepEqual(calculateHours(shift, false), {
-        dayHours: 0,
-        nightHours: 8
-    });
-});
+    let daytimeMinutes = Math.max(
+        0,
+        Math.min(shift.end, dayEnd) -
+        Math.max(shift.start, dayStart)
+    );
+
+    if (shift.end > 1440) {
+        const secondStart = shift.start - 1440;
+        const secondEnd = shift.end - 1440;
+
+        daytimeMinutes += Math.max(
+            0,
+            Math.min(secondEnd, dayEnd) -
+            Math.max(secondStart, dayStart)
+        );
+    }
+
+    daytimeMinutes = Math.min(daytimeMinutes, totalMinutes);
+
+    return {
+        dayHours: Math.round(daytimeMinutes / 60 * 100) / 100,
+        nightHours: Math.round(
+            (totalMinutes - daytimeMinutes) / 60 * 100
+        ) / 100
+    };
+}
