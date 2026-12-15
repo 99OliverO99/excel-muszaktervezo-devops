@@ -1,6 +1,17 @@
+
 export interface Shift {
     start: number;
     end: number;
+}
+
+export interface Hours {
+    dayHours: number;
+    nightHours: number;
+}
+
+export interface Rates {
+    day: number;
+    night: number;
 }
 
 export function clean(value: string): string {
@@ -15,6 +26,15 @@ export function normalize(value: string): string {
         .toLowerCase()
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "");
+}
+
+export function isStudent(
+    person: string,
+    students: string[]
+): boolean {
+    return students.some(
+        name => normalize(name) === normalize(person)
+    );
 }
 
 export function parseShift(value: string): Shift | null {
@@ -48,10 +68,10 @@ export function parseShift(value: string): Shift | null {
 
 export function calculateHours(
     shift: Shift,
-    isStudent: boolean
-): { dayHours: number; nightHours: number } {
-    const dayStart = isStudent ? 480 : 360;
-    const dayEnd = isStudent ? 1200 : 1320;
+    student: boolean
+): Hours {
+    const dayStart = student ? 480 : 360;
+    const dayEnd = student ? 1200 : 1320;
 
     const totalMinutes = shift.end - shift.start;
 
@@ -72,12 +92,33 @@ export function calculateHours(
         );
     }
 
-    daytimeMinutes = Math.min(daytimeMinutes, totalMinutes);
+    daytimeMinutes = Math.min(
+        daytimeMinutes,
+        totalMinutes
+    );
 
     return {
         dayHours: Math.round(daytimeMinutes / 60 * 100) / 100,
         nightHours: Math.round(
             (totalMinutes - daytimeMinutes) / 60 * 100
         ) / 100
+    };
+}
+
+export function calculatePay(
+    hours: Hours,
+    rates: Rates
+): {
+    dayPay: number;
+    nightPay: number;
+    totalPay: number;
+} {
+    const dayPay = Math.round(hours.dayHours * rates.day);
+    const nightPay = Math.round(hours.nightHours * rates.night);
+
+    return {
+        dayPay,
+        nightPay,
+        totalPay: dayPay + nightPay
     };
 }
