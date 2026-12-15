@@ -113,7 +113,7 @@ A tesztek futtatása:
 npm test
 ```
 
-A sikeres GitHub Actions futás letölthető build artifactot hoz létre `excel-muszaktervezo-build` néven.
+A sikeres GitHub Actions futás letölthető build artifactot hoz létre `excel-muszaktervezo-deployment` néven.
 
 ## 8. Telepítési és futtatási állapot
 
