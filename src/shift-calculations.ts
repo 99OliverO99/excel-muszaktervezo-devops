@@ -46,3 +46,40 @@ export function parseShift(value: string): Shift | null {
 
     return { start, end };
 }
+
+export function calculateHours(
+    shift: Shift,
+    isStudent: boolean
+): { dayHours: number; nightHours: number } {
+    const dayStart = isStudent ? 480 : 360;
+    const dayEnd = isStudent ? 1200 : 1320;
+
+    const totalMinutes = shift.end - shift.start;
+
+    let daytimeMinutes = Math.max(
+        0,
+        Math.min(shift.end, dayEnd) -
+        Math.max(shift.start, dayStart)
+    );
+
+    if (shift.end > 1440) {
+        const secondStart = shift.start - 1440;
+        const secondEnd = shift.end - 1440;
+
+        daytimeMinutes += Math.max(
+            0,
+            Math.min(secondEnd, dayEnd) -
+            Math.max(secondStart, dayStart)
+        );
+    }
+
+    daytimeMinutes = Math.min(daytimeMinutes, totalMinutes);
+
+    return {
+        dayHours: Math.round(daytimeMinutes / 60 * 100) / 100,
+        nightHours: Math.round(
+            (totalMinutes - daytimeMinutes) / 60 * 100
+        ) / 100
+    };
+}
+
