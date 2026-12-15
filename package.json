@@ -1,0 +1,15 @@
+
+{
+  "name": "excel-muszaktervezo-devops",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Excel műszakfeldolgozó automatizálás DevOps projekt",
+  "scripts": {
+    "test": "node --test",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}
