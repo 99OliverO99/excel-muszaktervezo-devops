@@ -30,3 +30,12 @@ jobs:
 
       - name: Run automated tests
         run: npm test
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: excel-muszaktervezo-build
+          path: |
+            dist/
+            src/office-script.ts
+            README.md
